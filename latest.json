@@ -1,8 +1,8 @@
 {
-  "commit": "3180859c57fd1b50b02536649d20914f8bfb932d",
+  "commit": "73311165a8d061c4857354412ca6fbd202df80a3",
   "dependencies": {
     "ziran/text": {
-      "commit": "187a47f12ca0f1586a9d0ca40b7cbd18de92d84d",
+      "commit": "4d814fcd8f345ebd25f79f3fe3cd68f0f2e39326",
       "source": "sibling:text"
     }
   },
@@ -126,8 +126,8 @@
   "format": 1,
   "name": "ziran/bytes",
   "toolchain": {
-    "commit": "22fe2248cfaf65528d4372c3b61a72f8d472005c",
-    "compiler_sha256": "62251c9c290b85ff56223838ab241277b210f1bf8874ebc90419a3addf50f147",
+    "commit": "729d38c37d32d2508a46aa01551d04629ce0c31f",
+    "compiler_sha256": "9e5a987985393a644c3b7581817c11b4aa3708e283c6c0fe6d95170ae169230a",
     "repository": "ziran/tao",
     "ziran_sha256": "840363c61122ea2f83415205eb6d8d645bb4adc4c9b4e738528b6a0136156308"
   }
