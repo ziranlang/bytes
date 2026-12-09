@@ -16,7 +16,7 @@
       "kind": "library"
     }
   },
-  "dependencies": {
-    "ziran/text": "bc65d4ef4ee2de387714e399156c65e0d30dc2f2"
+  "hosts": {
+    "native": "native.json"
   }
 }

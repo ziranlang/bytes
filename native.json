@@ -1,0 +1,4 @@
+{
+  "register": "zx_bytes_register",
+  "sources": ["native.c"]
+}
