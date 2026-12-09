@@ -3,7 +3,7 @@
     "file": "bundle.tar",
     "sha256": "17d7de6120d0679316f6aad4cbf2ac1313b6d53383d122bc0b686a2b79b57990"
   },
-  "commit": "71aa8c1a48e6564ea7dc82d3e24c1ddd57236124",
+  "commit": "346b36e1d0ea9e659fd2537be66495a6a68784e1",
   "dependencies": {},
   "dirty": false,
   "entries": {
@@ -41,11 +41,11 @@
             "exports": [
               {
                 "name": "decodeBase64Url",
-                "type": "(arg0: string, arg1: number) => Array<number> | void"
+                "type": "(arg0: string, arg1: number) => Array<number> | undefined"
               },
               {
                 "name": "encodeBase64Url",
-                "type": "(arg0: Array<number>) => string | void"
+                "type": "(arg0: Array<number>) => string | undefined"
               }
             ],
             "id": "base64url.ts"
@@ -56,9 +56,9 @@
       },
       "file": "base64url.zx",
       "interface": "base64url.zx.d.ts",
-      "interface_sha256": "690f568942c8819e876189b50f6547263ef9b27039696cefe109e36160d56da4",
+      "interface_sha256": "0bf0326ba56d40870a946dec85d0c7f336fe0358fb046ef0c50d27eb48c2c200",
       "kind": "library",
-      "sha256": "e2f714e1cb22509918dd4e12734d34a4bc700a276da75f4942493e54719acd76",
+      "sha256": "a9dbb528f2c5dfc60c80556ed1ede721d3a37bd7c27b9e325f3ef8dd91196969",
       "source": "base64url.ts"
     },
     "hex": {
@@ -70,7 +70,7 @@
             "exports": [
               {
                 "name": "decodeHex",
-                "type": "(arg0: string) => Array<number> | void"
+                "type": "(arg0: string) => Array<number> | undefined"
               },
               {
                 "name": "isHex",
@@ -89,9 +89,9 @@
       },
       "file": "hex.zx",
       "interface": "hex.zx.d.ts",
-      "interface_sha256": "c3e8c98bcc269d78e0634e09b1b76762f40debe8ef9306414aa29573bb05f500",
+      "interface_sha256": "594caeec01094d67fcf64e69a65850b613d7789502d5109194c18e0a86f2b084",
       "kind": "library",
-      "sha256": "5615e1d670aa0045b1595cac2e65dd66d5bf0d0d45053db124c4ddb7f0d9c161",
+      "sha256": "6bd0a02a2e5679d1e9145b70a4c277c212a007f51858595cc9a472b36f0da911",
       "source": "hex.ts"
     }
   },
@@ -106,8 +106,8 @@
   },
   "name": "ziran/bytes",
   "toolchain": {
-    "commit": "39b6b8b54309910287eb9a9ae21ae36cfbe7ecb0",
-    "compiler_sha256": "8807df313b44eb0c10745836a459ab4c3150498c7eb6cc76f0befff30ca21866",
+    "commit": "62c1729ab6dea8c62a016c5e832598587e6605b0",
+    "compiler_sha256": "c76d86d2ce6106757d34e4fcce530e9e6c609cd65d0e76f847e9b61453833516",
     "repository": "ziran/tao",
     "ziran_sha256": "840363c61122ea2f83415205eb6d8d645bb4adc4c9b4e738528b6a0136156308"
   }
