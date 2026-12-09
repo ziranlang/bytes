@@ -1,17 +1,16 @@
 {
-  "commit": "25e97214560bb32cd4a2d17e29b17e7a6a524a97",
-  "dependencies": {
-    "ziran/text": {
-      "commit": "bc65d4ef4ee2de387714e399156c65e0d30dc2f2",
-      "source": "sibling:text"
-    }
+  "bundle": {
+    "file": "bundle.tar",
+    "sha256": "17d7de6120d0679316f6aad4cbf2ac1313b6d53383d122bc0b686a2b79b57990"
   },
+  "commit": "71aa8c1a48e6564ea7dc82d3e24c1ddd57236124",
+  "dependencies": {},
   "dirty": false,
   "entries": {
     "array": {
       "api": {
         "entry": -1,
-        "functions": 2,
+        "functions": 1,
         "modules": [
           {
             "exports": [
@@ -30,23 +29,14 @@
       "interface": "array.zx.d.ts",
       "interface_sha256": "2253ff32c7e793d91cf2662acd87525e9b5700ddb392c66a26f94de9cd20e451",
       "kind": "library",
-      "sha256": "52cc5122ad0aa707c35f036ddf07c863d114cfe47986a517a0dfaeb2b6fe78f6",
+      "sha256": "b9d47aceb1585c2586b61cf0c0eae42aafed60c6cbf35a4bd1358a9da886f897",
       "source": "array.ts"
     },
     "base64url": {
       "api": {
         "entry": -1,
-        "functions": 5,
+        "functions": 1,
         "modules": [
-          {
-            "exports": [
-              {
-                "name": "validBytes",
-                "type": "(arg0: Array<number>) => boolean"
-              }
-            ],
-            "id": "array.ts"
-          },
           {
             "exports": [
               {
@@ -68,32 +58,14 @@
       "interface": "base64url.zx.d.ts",
       "interface_sha256": "690f568942c8819e876189b50f6547263ef9b27039696cefe109e36160d56da4",
       "kind": "library",
-      "sha256": "a74a03caff6aa20e2f9acb5f4c5f8214d820423eb77334446733338c2246721b",
+      "sha256": "e2f714e1cb22509918dd4e12734d34a4bc700a276da75f4942493e54719acd76",
       "source": "base64url.ts"
     },
     "hex": {
       "api": {
         "entry": -1,
-        "functions": 10,
+        "functions": 1,
         "modules": [
-          {
-            "exports": [
-              {
-                "name": "validBytes",
-                "type": "(arg0: Array<number>) => boolean"
-              }
-            ],
-            "id": "array.ts"
-          },
-          {
-            "exports": [
-              {
-                "name": "concat",
-                "type": "(arg0: Array<string>) => string"
-              }
-            ],
-            "id": "../text/concat.ts"
-          },
           {
             "exports": [
               {
@@ -119,15 +91,23 @@
       "interface": "hex.zx.d.ts",
       "interface_sha256": "c3e8c98bcc269d78e0634e09b1b76762f40debe8ef9306414aa29573bb05f500",
       "kind": "library",
-      "sha256": "61d4e64e87fa9a6a6acec98927a77c09ee361b28bd65b7f17ab1af2167440760",
+      "sha256": "5615e1d670aa0045b1595cac2e65dd66d5bf0d0d45053db124c4ddb7f0d9c161",
       "source": "hex.ts"
     }
   },
   "format": 1,
+  "hosts": {
+    "files": {
+      "native.c": "14cdf66b0765713c476318caac68bb199a0a0b7acafb798a14100447b1c9a89e",
+      "native.json": "abf9f5b72ce0f79f73e965b74c8aaf6dd727c67454e4a984e79a34d761b584c6"
+    },
+    "native": "native.json",
+    "service": null
+  },
   "name": "ziran/bytes",
   "toolchain": {
-    "commit": "e2ac4934645fd3dd80db5238dec520d89181b27e",
-    "compiler_sha256": "cc43fbca10867df1a7fa9d298ee6bf07bfd5c7f4f2bd2864c9cab2620d6a3042",
+    "commit": "39b6b8b54309910287eb9a9ae21ae36cfbe7ecb0",
+    "compiler_sha256": "8807df313b44eb0c10745836a459ab4c3150498c7eb6cc76f0befff30ca21866",
     "repository": "ziran/tao",
     "ziran_sha256": "840363c61122ea2f83415205eb6d8d645bb4adc4c9b4e738528b6a0136156308"
   }
