@@ -1,3 +1,4 @@
+#include "ziran_bytes.h"
 #include "zx/runtime.h"
 
 #include <math.h>
@@ -24,19 +25,6 @@ static int valid(const ZxHeap *bytes) {
     }
   }
   return 1;
-}
-
-static int hex_value(uint16_t code) {
-  if (code >= '0' && code <= '9') {
-    return code - '0';
-  }
-  if (code >= 'a' && code <= 'f') {
-    return code - 'a' + 10;
-  }
-  if (code >= 'A' && code <= 'F') {
-    return code - 'A' + 10;
-  }
-  return -1;
 }
 
 static int base64_value(uint16_t code) {
@@ -93,12 +81,7 @@ static ZxValue is_hex(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t co
   if ((double)input->length != length) {
     return zx_boolean(0);
   }
-  for (size_t i = 0; i < input->length; i++) {
-    if (hex_value(input->text[i]) < 0) {
-      return zx_boolean(0);
-    }
-  }
-  return zx_boolean(1);
+  return zx_boolean(zx_hex_valid(input->text, input->length));
 }
 
 static ZxValue decode_hex(ZxRuntime *r, ZxValue self, const ZxValue *args,
@@ -110,7 +93,7 @@ static ZxValue decode_hex(ZxRuntime *r, ZxValue self, const ZxValue *args,
   }
   ZxValue bytes = zx_array(r, NULL, 0);
   for (size_t i = 0; i < input->length; i += 2) {
-    int high = hex_value(input->text[i]), low = hex_value(input->text[i + 1]);
+    int high = zx_hex_digit(input->text[i]), low = zx_hex_digit(input->text[i + 1]);
     if (high < 0 || low < 0) {
       return zx_void();
     }
