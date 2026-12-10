@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "ziran/bytes",
-  "description": "Generic Tao bytes module for portable ZX applications.",
+  "description": "Byte arrays with hex and base64url encoding.",
   "entries": {
     "array": {
       "source": "array.ts",
