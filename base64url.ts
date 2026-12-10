@@ -1,4 +1,4 @@
-import { native } from "ziran/host";
+import { native } from "ziran";
 
 // Canonical URL-safe Base64 without padding, as used by Mesh record envelopes.
 export const encodeBase64Url: (bytes: number[]) => string | undefined = native(

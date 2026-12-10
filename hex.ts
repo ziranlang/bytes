@@ -1,4 +1,4 @@
-import { native } from "ziran/host";
+import { native } from "ziran";
 
 export const encodeHex: (bytes: number[]) => string = native("bytes.encodeHex");
 export const isHex: (text: string, length: number) => boolean = native("bytes.isHex");
