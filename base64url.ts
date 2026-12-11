@@ -1,8 +1,9 @@
-import { native } from "ziran";
+import { zx_bytes_decode_base64url, zx_bytes_encode_base64url } from "./bytes.c";
 
-// Canonical URL-safe Base64 without padding, as used by Mesh record envelopes.
-export const encodeBase64Url: (bytes: number[]) => string | undefined = native(
-  "bytes.encodeBase64Url"
-);
-export const decodeBase64Url: (text: string, maximum: number) => number[] | undefined =
-  native("bytes.decodeBase64Url");
+export const encodeBase64Url = zx_bytes_encode_base64url as (
+  bytes: number[]
+) => string | undefined;
+export const decodeBase64Url = zx_bytes_decode_base64url as (
+  text: string,
+  maximum: number
+) => number[] | undefined;

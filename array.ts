@@ -1,4 +1,3 @@
-import { native } from "ziran";
+import { zx_bytes_valid } from "./bytes.c";
 
-// Byte arrays use ordinary numbers in every host.
-export const validBytes: (bytes: number[]) => boolean = native("bytes.validBytes");
+export const validBytes = zx_bytes_valid as (bytes: number[]) => boolean;
