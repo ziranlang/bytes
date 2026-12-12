@@ -21,18 +21,31 @@ static inline uint8_t *zb_encode(const uint8_t *p, size_t n, int hex, size_t lin
     *length = chars;
     return out;
   }
-  size_t at = 0;
-  for (size_t i = 0; i < n; i += 3) {
-    if (i && line && (i / 3 * 4) % line == 0) {
+  static const char alphabet[] =
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  size_t at = 0, i = 0, column = 0;
+  while (n - i >= 3) {
+    if (line && column == line) {
+      out[at++] = '\n';
+      column = 0;
+    }
+    unsigned v = p[i] << 16 | p[i + 1] << 8 | p[i + 2];
+    out[at++] = alphabet[v >> 18];
+    out[at++] = alphabet[(v >> 12) & 63];
+    out[at++] = alphabet[(v >> 6) & 63];
+    out[at++] = alphabet[v & 63];
+    i += 3;
+    column += 4;
+  }
+  if (i < n) {
+    if (line && column == line) {
       out[at++] = '\n';
     }
-    unsigned count = n - i >= 3 ? 3 : n - i;
-    char group[4] = {'=', '=', '=', '='};
-    zx_base64url_encode_group(p[i], count > 1 ? p[i + 1] : 0, count > 2 ? p[i + 2] : 0,
-                              count, group);
-    for (unsigned j = 0; j < 4; j++) {
-      out[at++] = group[j] == '-' ? '+' : group[j] == '_' ? '/' : group[j];
-    }
+    unsigned v = p[i] << 16 | (n - i == 2 ? p[i + 1] << 8 : 0);
+    out[at++] = alphabet[v >> 18];
+    out[at++] = alphabet[(v >> 12) & 63];
+    out[at++] = n - i == 2 ? alphabet[(v >> 6) & 63] : '=';
+    out[at++] = '=';
   }
   *length = at;
   return out;
@@ -59,8 +72,35 @@ static inline uint8_t *zb_decode(const uint8_t *p, size_t n, int hex, size_t *le
       out[at++] = 16 * a + b;
     }
   } else {
+    /* One-based entries leave zero for padding, whitespace and invalid bytes.
+       Handle those in the checked bit stream, starting at a group boundary. */
+    static const uint8_t digit[256] = {['A'] = 1, 2,          3,          4,         5,
+                                       6,         7,          8,          9,         10,
+                                       11,        12,         13,         14,        15,
+                                       16,        17,         18,         19,        20,
+                                       21,        22,         23,         24,        25,
+                                       26,        ['a'] = 27, 28,         29,        30,
+                                       31,        32,         33,         34,        35,
+                                       36,        37,         38,         39,        40,
+                                       41,        42,         43,         44,        45,
+                                       46,        47,         48,         49,        50,
+                                       51,        52,         ['0'] = 53, 54,        55,
+                                       56,        57,         58,         59,        60,
+                                       61,        62,         ['+'] = 63, ['/'] = 64};
+    size_t i = 0;
+    while (n - i >= 4) {
+      unsigned a = digit[p[i]] - 1u, b = digit[p[i + 1]] - 1u;
+      unsigned c = digit[p[i + 2]] - 1u, d = digit[p[i + 3]] - 1u;
+      if ((a | b | c | d) > 63) {
+        break;
+      }
+      out[at++] = a << 2 | b >> 4;
+      out[at++] = b << 4 | c >> 2;
+      out[at++] = c << 6 | d;
+      i += 4;
+    }
     unsigned bits = 0, acc = 0, pad = 0;
-    for (size_t i = 0; i < n; i++) {
+    for (; i < n; i++) {
       unsigned c = p[i], byte;
       if (c == ' ' || c == '\t' || c == '\r' || c == '\n') {
         continue;
