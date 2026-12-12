@@ -17,6 +17,6 @@
     }
   },
   "hosts": {
-    "include": ["ziran_bytes.h"]
+    "include": ["ziran_bytes.h", "binary.h"]
   }
 }
