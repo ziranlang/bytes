@@ -1,0 +1,80 @@
+#include "utf8.h"
+
+static int absent(zx_value value) {
+  return zxv_equal(value, zxv_undefined());
+}
+
+static int option(zx_value options, const char *key) {
+  return zxv_truth(options) && zxv_truth(zxv_get(options, text(key)));
+}
+
+static zx_value encode(zx_value value) {
+  return utf8_bytes(absent(value) ? text("") : zxv_to_string(value));
+}
+
+static zx_value encode_into(zx_value source, zx_value destination) {
+  double read;
+  double written = write_utf8(zxv_to_string(source), destination, &read);
+  return zxv_record("read", zxv_number(read), "written", zxv_number(written));
+}
+
+static zx_value encoder(void) {
+  return zxv_record("encoding", text("utf-8"), "encode", zxv_callback(encode),
+                    "encodeInto", zxv_callback(encode_into));
+}
+
+static zx_value decode(zx_value state, zx_value arguments) {
+  zx_value bytes = zxv_get(arguments, zxv_number(0));
+  int stream = option(zxv_get(arguments, zxv_number(1)), "stream");
+  int fatal = option(state, "fatal"), started = option(state, "started");
+  zx_value pending = zxv_get(state, text("pending"));
+  if (absent(bytes)) {
+    bytes = zxv_array();
+  } else if (absent(zxv_get(bytes, text("length")))) {
+    bytes = zxv_new_bytes(bytes);
+  }
+  /* Clear the stream before decoding so a fatal error also resets it. */
+  zxv_set(state, text("started"), zxv_boolean(0));
+  zxv_set(state, text("pending"), zxv_undefined());
+  zx_value result = read_utf8(bytes, 0, zxv_length(bytes), &pending, stream, fatal);
+  if (stream) {
+    zxv_set(state, text("started"), zxv_boolean(started || zxv_length(result) > 0));
+    zxv_set(state, text("pending"), pending);
+  }
+  if (!started && !option(state, "ignoreBOM") && zxv_length(result) &&
+      zxv_char_code(result, 0) == 0xfeff) {
+    return zxv_method1(result, "slice", zxv_number(1));
+  }
+  return result;
+}
+
+static zx_value decoder(zx_value label, zx_value options) {
+  if (!absent(label)) {
+    zx_value name =
+        zxv_method0(zxv_method0(zxv_to_string(label), "trim"), "toLowerCase");
+    if (!zxv_equal(name, text("utf-8")) && !zxv_equal(name, text("utf8")) &&
+        !zxv_equal(name, text("unicode-1-1-utf-8")) &&
+        !zxv_equal(name, text("unicode11utf8")) &&
+        !zxv_equal(name, text("unicode20utf8")) &&
+        !zxv_equal(name, text("x-unicode20utf8"))) {
+      zx_value error =
+          zxv_range_error(zxv_concat(zxv_concat(text("The \""), zxv_to_string(label)),
+                                     text("\" encoding is not supported")));
+      zxv_set(error, text("code"), text("ERR_ENCODING_NOT_SUPPORTED"));
+      zxv_throw(error);
+    }
+  }
+  zx_value fatal = zxv_boolean(option(options, "fatal"));
+  zx_value ignore = zxv_boolean(option(options, "ignoreBOM"));
+  zx_value state = zxv_record("fatal", fatal, "ignoreBOM", ignore);
+  return zxv_record("encoding", text("utf-8"), "fatal", fatal, "ignoreBOM", ignore,
+                    "decode", zxv_bind(decode, state));
+}
+
+static void zx_module_init(void) {
+  zxv_types("./encoding.types.d.ts");
+  zxv_export("TextEncoder", zxv_callback(encoder), "{ new (): TextEncoder }");
+  zxv_export("TextDecoder", zxv_callback(decoder),
+             "{ new (label?: string, options?: {fatal?: boolean; ignoreBOM?: "
+             "boolean}): TextDecoder }");
+}

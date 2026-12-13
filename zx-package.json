@@ -15,6 +15,10 @@
       "source": "buffer.ts",
       "kind": "library"
     },
+    "encoding": {
+      "source": "encoding.c",
+      "kind": "library"
+    },
     "hex": {
       "source": "hex.ts",
       "kind": "library"

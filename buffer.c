@@ -1,14 +1,10 @@
 #include <math.h>
-#include <ziran_value.h>
+#include "utf8.h"
 
 /* Node's Buffer for programs that use it. A buffer is a Uint8Array whose
    prototype carries the Buffer methods bound to that view, so indexing and
    the typed array methods stay direct. Text conversions run in portable ZX. */
 enum { UTF8, LATIN1, HEX, BASE64, ASCII };
-
-static zx_value text(const char *value) {
-  return zxv_string(value);
-}
 
 static int missing(zx_value value) {
   return zxv_equal(value, zxv_undefined()) || zxv_equal(value, zxv_null());
@@ -20,14 +16,6 @@ static int is_object(zx_value value) {
 
 static void fail(const char *message) {
   zxv_throw(zxv_error(text(message)));
-}
-
-static double byte_at(zx_value bytes, double index) {
-  return zxv_as_number(zxv_get(bytes, zxv_number(index)));
-}
-
-static void put(zx_value bytes, double index, double value) {
-  zxv_set(bytes, zxv_number(index), zxv_number(value));
 }
 
 static int encoding(zx_value name) {
@@ -52,52 +40,6 @@ static int encoding(zx_value name) {
   }
   zxv_throw(zxv_error(zxv_concat(text("Unknown encoding: "), zxv_to_string(name))));
   return UTF8;
-}
-
-/* A code point from UTF-16 units. A lone surrogate encodes as U+FFFD. */
-static unsigned code_point(zx_value string, double *index, double length) {
-  unsigned code = (unsigned)zxv_char_code(string, *index);
-  if (code >= 0xd800 && code <= 0xdbff && *index + 1 < length) {
-    unsigned low = (unsigned)zxv_char_code(string, *index + 1);
-    if (low >= 0xdc00 && low <= 0xdfff) {
-      *index += 1;
-      return 0x10000 + ((code - 0xd800) << 10) + (low - 0xdc00);
-    }
-  }
-  return code >= 0xd800 && code <= 0xdfff ? 0xfffd : code;
-}
-
-static double utf8_length(zx_value string) {
-  double length = zxv_length(string), bytes = 0;
-  for (double i = 0; i < length; i++) {
-    unsigned code = code_point(string, &i, length);
-    bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
-  }
-  return bytes;
-}
-
-static zx_value utf8_bytes(zx_value string) {
-  double length = zxv_length(string), at = 0;
-  zx_value out = zxv_new_bytes(zxv_number(utf8_length(string)));
-  for (double i = 0; i < length; i++) {
-    unsigned code = code_point(string, &i, length);
-    if (code < 0x80) {
-      put(out, at++, code);
-    } else if (code < 0x800) {
-      put(out, at++, 0xc0 | (code >> 6));
-      put(out, at++, 0x80 | (code & 63));
-    } else if (code < 0x10000) {
-      put(out, at++, 0xe0 | (code >> 12));
-      put(out, at++, 0x80 | ((code >> 6) & 63));
-      put(out, at++, 0x80 | (code & 63));
-    } else {
-      put(out, at++, 0xf0 | (code >> 18));
-      put(out, at++, 0x80 | ((code >> 12) & 63));
-      put(out, at++, 0x80 | ((code >> 6) & 63));
-      put(out, at++, 0x80 | (code & 63));
-    }
-  }
-  return out;
 }
 
 static zx_value unit_bytes(zx_value string, unsigned mask) {
@@ -188,86 +130,6 @@ static zx_value base64_bytes(zx_value string) {
   return out;
 }
 
-/* Strings grow in short pieces that are joined once at the end. */
-typedef struct {
-  zx_value parts;
-  zx_value piece;
-  int units;
-} Text;
-
-static void append(Text *out, unsigned unit) {
-  out->piece = zxv_concat(out->piece, zxv_char(unit));
-  if (++out->units == 256) {
-    zxv_method1(out->parts, "push", out->piece);
-    out->piece = text("");
-    out->units = 0;
-  }
-}
-
-static void append_code(Text *out, unsigned code) {
-  if (code > 0xffff) {
-    code -= 0x10000;
-    append(out, 0xd800 + (code >> 10));
-    append(out, 0xdc00 + (code & 1023));
-  } else {
-    append(out, code);
-  }
-}
-
-static zx_value joined(Text *out) {
-  zxv_method1(out->parts, "push", out->piece);
-  return zxv_method1(out->parts, "join", text(""));
-}
-
-/* Malformed input decodes like the WHATWG decoder: each maximal invalid
-   prefix becomes one U+FFFD. */
-static zx_value utf8_text(zx_value bytes, double start, double end) {
-  Text out = {zxv_array(), text(""), 0};
-  double i = start;
-  while (i < end) {
-    unsigned first = (unsigned)byte_at(bytes, i);
-    unsigned lower = 0x80, upper = 0xbf, code = first;
-    int need = 0;
-    if (first < 0x80) {
-      append(&out, first);
-      i++;
-      continue;
-    }
-    if (first >= 0xc2 && first <= 0xdf) {
-      need = 1;
-      code = first & 31;
-    } else if (first >= 0xe0 && first <= 0xef) {
-      need = 2;
-      code = first & 15;
-      lower = first == 0xe0 ? 0xa0 : 0x80;
-      upper = first == 0xed ? 0x9f : 0xbf;
-    } else if (first >= 0xf0 && first <= 0xf4) {
-      need = 3;
-      code = first & 7;
-      lower = first == 0xf0 ? 0x90 : 0x80;
-      upper = first == 0xf4 ? 0x8f : 0xbf;
-    }
-    int seen = 0;
-    while (seen < need && i + 1 + seen < end) {
-      unsigned next = (unsigned)byte_at(bytes, i + 1 + seen);
-      if (next < lower || next > upper) {
-        break;
-      }
-      code = (code << 6) | (next & 63);
-      lower = 0x80;
-      upper = 0xbf;
-      seen++;
-    }
-    if (!need || seen < need) {
-      append(&out, 0xfffd);
-    } else {
-      append_code(&out, code);
-    }
-    i += 1 + seen;
-  }
-  return joined(&out);
-}
-
 static zx_value unit_text(zx_value bytes, double start, double end, unsigned mask) {
   Text out = {zxv_array(), text(""), 0};
   for (double i = start; i < end; i++) {
@@ -299,7 +161,8 @@ static zx_value to_string(zx_value bytes, zx_value arguments) {
     return text("");
   }
   if (kind == UTF8) {
-    return utf8_text(bytes, start, end);
+    zx_value pending = zxv_undefined();
+    return read_utf8(bytes, start, end, &pending, 0, 0);
   }
   if (kind == LATIN1 || kind == ASCII) {
     return unit_text(bytes, start, end, kind == ASCII ? 127 : 255);
@@ -328,10 +191,14 @@ static zx_value read_uint32_be(zx_value bytes, zx_value arguments) {
 }
 
 static zx_value wrap(zx_value bytes) {
-  zxv_set_prototype(bytes, zxv_record("_isBuffer", zxv_boolean(1), "toString",
-                                      zxv_bind(to_string, bytes), "subarray",
-                                      zxv_bind(subarray, bytes), "readUInt32BE",
-                                      zxv_bind(read_uint32_be, bytes)));
+  /* Keep an ordinary view of the same range for operations such as subarray
+     that the Buffer itself overrides. Preserve Uint8Array's inherited members. */
+  zx_value view = zxv_method1(bytes, "subarray", zxv_number(0));
+  zx_value methods = zxv_record(
+      "_isBuffer", zxv_boolean(1), "toString", zxv_bind(to_string, view), "subarray",
+      zxv_bind(subarray, view), "readUInt32BE", zxv_bind(read_uint32_be, view));
+  zxv_set_prototype(methods, zxv_get_prototype(bytes));
+  zxv_set_prototype(bytes, methods);
   return bytes;
 }
 
@@ -340,7 +207,7 @@ static zx_value read_marker(zx_value value, zx_value arguments) {
   return zxv_get(value, text("_isBuffer"));
 }
 
-/* A typed array without the Buffer prototype rejects the marker read. */
+/* A user-defined marker getter can throw. */
 static int is_buffer(zx_value value) {
   if (!is_object(value)) {
     return 0;

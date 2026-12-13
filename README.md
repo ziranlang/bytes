@@ -5,6 +5,17 @@
 or decoding. `base64url` encodes unpadded URL-safe Base64 and decodes only
 canonical input within the requested byte limit.
 
+## UTF-8 text
+
+Map `TextEncoder` and `TextDecoder` to `ziran/bytes/encoding` under `[globals]`.
+`encode` returns a `Uint8Array`. `encodeInto` fills an existing view up to a
+whole code point and reports UTF-16 units read and bytes written. `decode`
+accepts a `Uint8Array` or an `ArrayBuffer`. With `{ stream: true }` it retains
+up to three unfinished bytes. Call `decode()` to flush the last chunk.
+By default the decoder strips a leading BOM and replaces malformed data with
+U+FFFD. `ignoreBOM` preserves the BOM and `fatal` raises a `TypeError` for
+malformed input. Only UTF-8 is supported.
+
 ## Buffer
 
 The `buffer` entry exports Node's `Buffer` for programs that use it without
