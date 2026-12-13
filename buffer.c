@@ -434,6 +434,15 @@ static zx_value buffer_is_buffer(zx_value value) {
   return zxv_boolean(is_buffer(value));
 }
 
+/* Other modules turn bytes they produce into a buffer without copying. */
+zx_value zx_buffer_wrap(zx_value bytes) {
+  return wrap(bytes);
+}
+
+zx_value zx_buffer_from(zx_value value, zx_value encoding_name) {
+  return buffer_from(value, encoding_name);
+}
+
 zx_value zx_buffer_constructor(void) {
   return zxv_record("from", zxv_callback(buffer_from), "alloc",
                     zxv_callback(buffer_alloc), "concat", zxv_callback(buffer_concat),
