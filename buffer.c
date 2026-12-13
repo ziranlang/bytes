@@ -443,6 +443,10 @@ zx_value zx_buffer_from(zx_value value, zx_value encoding_name) {
   return buffer_from(value, encoding_name);
 }
 
+zx_value zx_buffer_concat(zx_value list) {
+  return buffer_concat(list, zxv_undefined());
+}
+
 zx_value zx_buffer_constructor(void) {
   return zxv_record("from", zxv_callback(buffer_from), "alloc",
                     zxv_callback(buffer_alloc), "concat", zxv_callback(buffer_concat),
