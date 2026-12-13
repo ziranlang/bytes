@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "ziran/bytes",
-  "description": "Byte arrays with hex and base64url encoding.",
+  "description": "Byte arrays, Node's Buffer, and hex and base64url encoding.",
   "entries": {
     "array": {
       "source": "array.ts",
@@ -9,6 +9,10 @@
     },
     "base64url": {
       "source": "base64url.ts",
+      "kind": "library"
+    },
+    "buffer": {
+      "source": "buffer.ts",
       "kind": "library"
     },
     "hex": {
