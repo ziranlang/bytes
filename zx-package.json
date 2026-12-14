@@ -1,6 +1,7 @@
 {
   "format": 1,
   "name": "ziran/bytes",
+  "license": "BSD-3-Clause",
   "description": "Byte arrays, Node's Buffer, and hex and base64url encoding.",
   "entries": {
     "array": {
@@ -26,5 +27,6 @@
   },
   "hosts": {
     "include": ["ziran_bytes.h", "binary.h"]
-  }
+  },
+  "assets": ["LICENSE"]
 }
