@@ -26,7 +26,7 @@
     }
   },
   "hosts": {
-    "include": ["ieee754.h", "utf8.h", "ziran_bytes.h", "binary.h"]
+    "include": ["ieee754.h", "percent.h", "utf8.h", "ziran_bytes.h", "binary.h"]
   },
   "assets": ["LICENSE"]
 }
