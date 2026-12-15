@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Expose the UTF-8 header and share IEEE 754 binary16, binary32 and binary64 encoders and decoders across byte orders.
+
 - Declare BSD-3-Clause in the package manifest and include the license in the package.
 
 - Provide streaming UTF-8 text decoding and bounded encoding. Preserve the
