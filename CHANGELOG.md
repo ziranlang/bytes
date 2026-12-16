@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Decode UTF-8 byte strings at UTF-8 encoding boundaries, preserving Unicode
+  text and explicit binary encodings across ZX frontends.
+
 - Share byte-oriented URL percent encoding and decoding, including form data.
 
 - Expose the UTF-8 header and share IEEE 754 binary16, binary32 and binary64 encoders and decoders across byte orders.

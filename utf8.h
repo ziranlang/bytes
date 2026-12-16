@@ -29,6 +29,7 @@ static unsigned code_point(zx_value string, double *index, double length) {
 }
 
 static double utf8_length(zx_value string) {
+  string = zxv_to_string(string);
   double length = zxv_length(string), bytes = 0;
   for (double i = 0; i < length; i++) {
     unsigned code = code_point(string, &i, length);
@@ -38,6 +39,7 @@ static double utf8_length(zx_value string) {
 }
 
 static double write_utf8(zx_value string, zx_value out, double *read) {
+  string = zxv_to_string(string);
   double length = zxv_length(string), at = 0, capacity = zxv_length(out);
   double i = 0;
   while (i < length) {
