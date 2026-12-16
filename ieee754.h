@@ -7,7 +7,7 @@
  * ZX scalar locals need not share the C host's byte representation. Compute
  * IEEE-754 fields explicitly. The leading byte holds the sign bit separately,
  * leaving each intermediate exactly representable even for binary64. */
-static void ziran_pack_float(uint8_t *buf, double x, int width) {
+static inline void ziran_pack_float(uint8_t *buf, double x, int width) {
   int mantissa = width == 8   ? 52
                  : width == 4 ? 23
                               : 10,
@@ -48,7 +48,7 @@ static void ziran_pack_float(uint8_t *buf, double x, int width) {
   buf[width - 1] = (uint8_t)((high >> 8) | (signbit(x) ? 128u : 0u));
 }
 
-static double ziran_unpack_float(const uint8_t *buf, int width) {
+static inline double ziran_unpack_float(const uint8_t *buf, int width) {
   int mantissa = width == 8   ? 52
                  : width == 4 ? 23
                               : 10,
@@ -68,7 +68,8 @@ static double ziran_unpack_float(const uint8_t *buf, int width) {
   return buf[width - 1] & 128 ? -v : v;
 }
 
-static void ziran_pack_float_ordered(uint8_t *dst, double value, int width, int big) {
+static inline void ziran_pack_float_ordered(uint8_t *dst, double value, int width,
+                                            int big) {
   ziran_pack_float(dst, value, width);
   if (big) {
     for (int i = 0; i < width / 2; i++) {
@@ -79,7 +80,8 @@ static void ziran_pack_float_ordered(uint8_t *dst, double value, int width, int 
   }
 }
 
-static double ziran_unpack_float_ordered(const uint8_t *src, int width, int big) {
+static inline double ziran_unpack_float_ordered(const uint8_t *src, int width,
+                                                int big) {
   if (!big) {
     return ziran_unpack_float(src, width);
   }

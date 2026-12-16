@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Share Base64 group decoding with clients that handle padding and invalid symbols differently.
+
 - Decode UTF-8 byte strings at UTF-8 encoding boundaries, preserving Unicode
   text and explicit binary encodings across ZX frontends.
 

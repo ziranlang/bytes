@@ -51,6 +51,34 @@ static inline uint8_t *zb_encode(const uint8_t *p, size_t n, int hex, size_t lin
   return out;
 }
 
+/* Decode four symbols without padding. Missing digits contribute zero.
+ * Strict decoders must check the result and process any padding separately. */
+static inline int zb_base64_quad(const uint8_t *p, uint8_t *out) {
+  static const uint8_t digit[256] = {['A'] = 1, 2,          3,          4,         5,
+                                     6,         7,          8,          9,         10,
+                                     11,        12,         13,         14,        15,
+                                     16,        17,         18,         19,        20,
+                                     21,        22,         23,         24,        25,
+                                     26,        ['a'] = 27, 28,         29,        30,
+                                     31,        32,         33,         34,        35,
+                                     36,        37,         38,         39,        40,
+                                     41,        42,         43,         44,        45,
+                                     46,        47,         48,         49,        50,
+                                     51,        52,         ['0'] = 53, 54,        55,
+                                     56,        57,         58,         59,        60,
+                                     61,        62,         ['+'] = 63, ['/'] = 64};
+  unsigned a = digit[p[0]], b = digit[p[1]], c = digit[p[2]], d = digit[p[3]];
+  int valid = a && b && c && d;
+  a -= a != 0;
+  b -= b != 0;
+  c -= c != 0;
+  d -= d != 0;
+  out[0] = a << 2 | b >> 4;
+  out[1] = b << 4 | c >> 2;
+  out[2] = c << 6 | d;
+  return valid;
+}
+
 static inline uint8_t *zb_decode(const uint8_t *p, size_t n, int hex, size_t *length) {
   if (n == SIZE_MAX) {
     return NULL;
@@ -72,31 +100,9 @@ static inline uint8_t *zb_decode(const uint8_t *p, size_t n, int hex, size_t *le
       out[at++] = 16 * a + b;
     }
   } else {
-    /* One-based entries leave zero for padding, whitespace and invalid bytes.
-       Handle those in the checked bit stream, starting at a group boundary. */
-    static const uint8_t digit[256] = {['A'] = 1, 2,          3,          4,         5,
-                                       6,         7,          8,          9,         10,
-                                       11,        12,         13,         14,        15,
-                                       16,        17,         18,         19,        20,
-                                       21,        22,         23,         24,        25,
-                                       26,        ['a'] = 27, 28,         29,        30,
-                                       31,        32,         33,         34,        35,
-                                       36,        37,         38,         39,        40,
-                                       41,        42,         43,         44,        45,
-                                       46,        47,         48,         49,        50,
-                                       51,        52,         ['0'] = 53, 54,        55,
-                                       56,        57,         58,         59,        60,
-                                       61,        62,         ['+'] = 63, ['/'] = 64};
     size_t i = 0;
-    while (n - i >= 4) {
-      unsigned a = digit[p[i]] - 1u, b = digit[p[i + 1]] - 1u;
-      unsigned c = digit[p[i + 2]] - 1u, d = digit[p[i + 3]] - 1u;
-      if ((a | b | c | d) > 63) {
-        break;
-      }
-      out[at++] = a << 2 | b >> 4;
-      out[at++] = b << 4 | c >> 2;
-      out[at++] = c << 6 | d;
+    while (n - i >= 4 && zb_base64_quad(p + i, out + at)) {
+      at += 3;
       i += 4;
     }
     unsigned bits = 0, acc = 0, pad = 0;
