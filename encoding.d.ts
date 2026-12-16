@@ -8,6 +8,14 @@ export interface TextEncoder {
   ): { read: number; written: number };
 }
 
+export interface UnicodeDecoded {
+  ok: boolean;
+  text: string;
+  code: string;
+  offset: number;
+  length: number;
+}
+
 export interface TextDecoder {
   readonly encoding: string;
   readonly fatal: boolean;
@@ -19,3 +27,11 @@ export declare const TextEncoder: { new (): TextEncoder };
 export declare const TextDecoder: {
   new (label?: string, options?: { fatal?: boolean; ignoreBOM?: boolean }): TextDecoder;
 };
+export declare const decodeUtf16: (
+  bytes: Uint8Array | number[],
+  littleEndian: boolean
+) => UnicodeDecoded;
+export declare const decodeUtf32: (
+  bytes: Uint8Array | number[],
+  littleEndian: boolean
+) => UnicodeDecoded;

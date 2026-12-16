@@ -1,4 +1,5 @@
-#include "utf8.h"
+#include "unicode.h"
+#include <string.h>
 
 static int absent(zx_value value) {
   return zxv_equal(value, zxv_undefined());
@@ -71,10 +72,29 @@ static zx_value decoder(zx_value label, zx_value options) {
                     "decode", zxv_bind(decode, state));
 }
 
+static zx_value wide_decoded(zx_value bytes, int width, zx_value little) {
+  ZxWideDecoded result = zx_bytes_decode_wide(bytes, width, zxv_truth(little));
+  return zxv_record("ok", zxv_boolean(strcmp(result.code, "ok") == 0), "text",
+                    result.text, "code", zxv_string(result.code), "offset",
+                    zxv_number(result.offset), "length", zxv_number(result.length));
+}
+
+static zx_value decode_utf16(zx_value bytes, zx_value little) {
+  return wide_decoded(bytes, 2, little);
+}
+
+static zx_value decode_utf32(zx_value bytes, zx_value little) {
+  return wide_decoded(bytes, 4, little);
+}
+
 static void zx_module_init(void) {
   zxv_types("./encoding.types.d.ts");
   zxv_export("TextEncoder", zxv_callback(encoder), "{ new (): TextEncoder }");
   zxv_export("TextDecoder", zxv_callback(decoder),
              "{ new (label?: string, options?: {fatal?: boolean; ignoreBOM?: "
              "boolean}): TextDecoder }");
+  zxv_export("decodeUtf16", zxv_callback(decode_utf16),
+             "(bytes: Uint8Array | number[], littleEndian: boolean) => UnicodeDecoded");
+  zxv_export("decodeUtf32", zxv_callback(decode_utf32),
+             "(bytes: Uint8Array | number[], littleEndian: boolean) => UnicodeDecoded");
 }

@@ -7,6 +7,14 @@ export interface TextEncoder {
   ): { read: number; written: number };
 }
 
+export interface UnicodeDecoded {
+  ok: boolean;
+  text: string;
+  code: string;
+  offset: number;
+  length: number;
+}
+
 export interface TextDecoder {
   readonly encoding: string;
   readonly fatal: boolean;
