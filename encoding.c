@@ -88,13 +88,8 @@ static zx_value decode_utf32(zx_value bytes, zx_value little) {
 }
 
 static void zx_module_init(void) {
-  zxv_types("./encoding.types.d.ts");
-  zxv_export("TextEncoder", zxv_callback(encoder), "{ new (): TextEncoder }");
-  zxv_export("TextDecoder", zxv_callback(decoder),
-             "{ new (label?: string, options?: {fatal?: boolean; ignoreBOM?: "
-             "boolean}): TextDecoder }");
-  zxv_export("decodeUtf16", zxv_callback(decode_utf16),
-             "(bytes: Uint8Array | number[], littleEndian: boolean) => UnicodeDecoded");
-  zxv_export("decodeUtf32", zxv_callback(decode_utf32),
-             "(bytes: Uint8Array | number[], littleEndian: boolean) => UnicodeDecoded");
+  zxv_export("TextEncoder", zxv_callback(encoder));
+  zxv_export("TextDecoder", zxv_callback(decoder));
+  zxv_export("decodeUtf16", zxv_callback(decode_utf16));
+  zxv_export("decodeUtf32", zxv_callback(decode_utf32));
 }
