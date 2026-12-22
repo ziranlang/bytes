@@ -88,6 +88,22 @@ static zx_value decode_utf32(zx_value bytes, zx_value little) {
 }
 
 static void zx_module_init(void) {
+  zxv_type_source(
+      "export interface TextEncoder { readonly encoding: string; encode(input?: "
+      "string): Uint8Array; encodeInto(source: string, destination: "
+      "Uint8Array): { read: number; written: number; }; }\n"
+      "export interface UnicodeDecoded { ok: boolean; text: string; code: "
+      "string; offset: number; length: number; }\n"
+      "export interface TextDecoder { readonly encoding: string; readonly "
+      "fatal: boolean; readonly ignoreBOM: boolean; decode(input?: Uint8Array | "
+      "ArrayBuffer, options?: { stream?: boolean; }): string; }\n"
+      "export declare const TextEncoder: { new (): TextEncoder; };\n"
+      "export declare const TextDecoder: { new (label?: string, options?: { "
+      "fatal?: boolean; ignoreBOM?: boolean; }): TextDecoder; };\n"
+      "export declare const decodeUtf16: (bytes: Uint8Array | number[], "
+      "littleEndian: boolean) => UnicodeDecoded;\n"
+      "export declare const decodeUtf32: (bytes: Uint8Array | number[], "
+      "littleEndian: boolean) => UnicodeDecoded;\n");
   zxv_export("TextEncoder", zxv_callback(encoder));
   zxv_export("TextDecoder", zxv_callback(decoder));
   zxv_export("decodeUtf16", zxv_callback(decode_utf16));
