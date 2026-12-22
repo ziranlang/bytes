@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- UTF-8 encoding keeps the bytes of a byte string. `latin1` refuses a byte string that is not text.
 - Share strict explicit-endian UTF-16 and UTF-32 decoding, preserving BOMs and
   reporting neutral byte spans for malformed input. Export both decoders from
   `encoding` for all supported frontends.

@@ -42,8 +42,17 @@ static int encoding(zx_value name) {
   return UTF8;
 }
 
+/* Latin-1 encodes text. A string of bytes that are not text has no such
+ * form, and its bytes must not depend on whether they happen to be text. */
 static zx_value unit_bytes(zx_value string, unsigned mask) {
   double length = zxv_length(string);
+  if (zxv_is_bytes(string)) {
+    for (double i = 0; i < length; i++) {
+      if (zxv_char_code(string, i) > 127) {
+        fail("latin1 encodes text; use utf8 to keep the bytes of a byte string");
+      }
+    }
+  }
   zx_value out = zxv_new_bytes(zxv_number(length));
   for (double i = 0; i < length; i++) {
     put(out, i, (unsigned)zxv_char_code(string, i) & mask);

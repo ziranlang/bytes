@@ -15,6 +15,12 @@ static void put(zx_value bytes, double index, double value) {
   zxv_set(bytes, zxv_number(index), zxv_number(value));
 }
 
+/* A string of bytes, as Lua and native code make them, is encoded already.
+ * It keeps its bytes whether or not they are valid text. */
+static unsigned encoded_width(unsigned code, int bytes) {
+  return bytes || code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+}
+
 /* A code point from UTF-16 units. A lone surrogate encodes as U+FFFD. */
 static unsigned code_point(zx_value string, double *index, double length) {
   unsigned code = (unsigned)zxv_char_code(string, *index);
@@ -31,9 +37,12 @@ static unsigned code_point(zx_value string, double *index, double length) {
 static double utf8_length(zx_value string) {
   string = zxv_to_string(string);
   double length = zxv_length(string), bytes = 0;
+  if (zxv_is_bytes(string)) {
+    return length;
+  }
   for (double i = 0; i < length; i++) {
     unsigned code = code_point(string, &i, length);
-    bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+    bytes += encoded_width(code, 0);
   }
   return bytes;
 }
@@ -42,15 +51,16 @@ static double write_utf8(zx_value string, zx_value out, double *read) {
   string = zxv_to_string(string);
   double length = zxv_length(string), at = 0, capacity = zxv_length(out);
   double i = 0;
+  int bytes = zxv_is_bytes(string);
   while (i < length) {
     double last = i;
     unsigned code = code_point(string, &last, length);
-    unsigned width = code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+    unsigned width = encoded_width(code, bytes);
     if (width > capacity - at) {
       break;
     }
     i = last + 1;
-    if (code < 0x80) {
+    if (width == 1) {
       put(out, at++, code);
     } else if (code < 0x800) {
       put(out, at++, 0xc0 | (code >> 6));
