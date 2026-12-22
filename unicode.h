@@ -56,10 +56,10 @@ static ZxWideDecoded zx_bytes_decode_wide(zx_value bytes, int width, int little)
       }
       unsigned low = (unsigned)byte_at(bytes, at + (little ? 2 : 3)) |
                      ((unsigned)byte_at(bytes, at + (little ? 3 : 2)) << 8);
-      if (low < 0xdc00 || low > 0xdfff) {
+      size_t count;
+      if (zx_text_utf16_pair(code, low, 1, &code, &count) != ZX_TEXT_OK) {
         return zx_bytes_wide_error("surrogate", at, 2);
       }
-      code = 0x10000 + ((code - 0xd800) << 10) + low - 0xdc00;
       at += 2;
     } else if (code >= 0xd800 && code <= 0xdfff) {
       return zx_bytes_wide_error("surrogate", at, width);

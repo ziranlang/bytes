@@ -1,6 +1,7 @@
 #ifndef ZIRAN_BYTES_UTF8_H
 #define ZIRAN_BYTES_UTF8_H
 
+#include "../text/ziran_text.h"
 #include <ziran_value.h>
 
 static zx_value text(const char *value) {
@@ -18,18 +19,17 @@ static void put(zx_value bytes, double index, double value) {
 /* A string of bytes, as Lua and native code make them, is encoded already.
  * It keeps its bytes whether or not they are valid text. */
 static unsigned encoded_width(unsigned code, int bytes) {
-  return bytes || code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+  return bytes ? 1 : (unsigned)zx_text_utf8_width(code);
 }
 
 /* A code point from UTF-16 units. A lone surrogate encodes as U+FFFD. */
 static unsigned code_point(zx_value string, double *index, double length) {
   unsigned code = (unsigned)zxv_char_code(string, *index);
   if (code >= 0xd800 && code <= 0xdbff && *index + 1 < length) {
-    unsigned low = (unsigned)zxv_char_code(string, *index + 1);
-    if (low >= 0xdc00 && low <= 0xdfff) {
-      *index += 1;
-      return 0x10000 + ((code - 0xd800) << 10) + (low - 0xdc00);
-    }
+    size_t count;
+    zx_text_utf16_pair(code, (unsigned)zxv_char_code(string, *index + 1), 1, &code,
+                       &count);
+    *index += (double)(count - 1);
   }
   return code >= 0xd800 && code <= 0xdfff ? 0xfffd : code;
 }
@@ -62,18 +62,12 @@ static double write_utf8(zx_value string, zx_value out, double *read) {
     i = last + 1;
     if (width == 1) {
       put(out, at++, code);
-    } else if (code < 0x800) {
-      put(out, at++, 0xc0 | (code >> 6));
-      put(out, at++, 0x80 | (code & 63));
-    } else if (code < 0x10000) {
-      put(out, at++, 0xe0 | (code >> 12));
-      put(out, at++, 0x80 | ((code >> 6) & 63));
-      put(out, at++, 0x80 | (code & 63));
     } else {
-      put(out, at++, 0xf0 | (code >> 18));
-      put(out, at++, 0x80 | ((code >> 12) & 63));
-      put(out, at++, 0x80 | ((code >> 6) & 63));
-      put(out, at++, 0x80 | (code & 63));
+      unsigned char sequence[4];
+      zx_text_utf8_sequence(code, sequence);
+      for (unsigned k = 0; k < width; k++) {
+        put(out, at++, sequence[k]);
+      }
     }
   }
   *read = i;
@@ -104,12 +98,11 @@ static void append(Text *out, unsigned unit) {
 }
 
 static void append_code(Text *out, unsigned code) {
-  if (code > 0xffff) {
-    code -= 0x10000;
-    append(out, 0xd800 + (code >> 10));
-    append(out, 0xdc00 + (code & 1023));
-  } else {
-    append(out, code);
+  uint16_t units[2];
+  size_t count = zx_text_utf16_sequence(code, units);
+  append(out, units[0]);
+  if (count == 2) {
+    append(out, units[1]);
   }
 }
 
@@ -135,27 +128,15 @@ static zx_value read_utf8(zx_value bytes, double start, double end, zx_value *pe
   double i = zxv_is_array(prefix) ? -zxv_length(prefix) : start;
   while (i < end) {
     unsigned first = input_byte(bytes, i, prefix);
-    unsigned lower = 0x80, upper = 0xbf, code = first;
-    int need = 0;
+    unsigned lower, upper;
     if (first < 0x80) {
       append(&out, first);
       i++;
       continue;
     }
-    if (first >= 0xc2 && first <= 0xdf) {
-      need = 1;
-      code = first & 31;
-    } else if (first >= 0xe0 && first <= 0xef) {
-      need = 2;
-      code = first & 15;
-      lower = first == 0xe0 ? 0xa0 : 0x80;
-      upper = first == 0xed ? 0x9f : 0xbf;
-    } else if (first >= 0xf0 && first <= 0xf4) {
-      need = 3;
-      code = first & 7;
-      lower = first == 0xf0 ? 0x90 : 0x80;
-      upper = first == 0xf4 ? 0x8f : 0xbf;
-    }
+    int need = (int)zx_text_continuation_count(first);
+    unsigned code = first & (0x7fu >> (need + 1));
+    zx_text_second_byte(first, &lower, &upper);
     int seen = 0;
     while (seen < need && i + 1 + seen < end) {
       unsigned next = input_byte(bytes, i + 1 + seen, prefix);
