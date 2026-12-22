@@ -7,12 +7,23 @@ export type BufferEncoding =
 export interface Buffer extends Uint8Array {
   toString(encoding?: BufferEncoding, start?: number, end?: number): string;
   subarray(start?: number, end?: number): Buffer;
+  /** Shares the memory, as in Node. */
+  slice(start?: number, end?: number): Buffer;
+  map(
+    make: (value: number, index: number, bytes: Uint8Array) => number,
+    receiver?: unknown
+  ): Buffer;
+  filter(
+    keep: (value: number, index: number, bytes: Uint8Array) => unknown,
+    receiver?: unknown
+  ): Buffer;
   readUInt32BE(offset?: number): number;
 }
 
 export interface BufferConstructor {
   from: {
     (text: string, encoding?: BufferEncoding): Buffer;
+    (storage: ArrayBufferLike, byteOffset?: number, length?: number): Buffer;
     (bytes: ArrayLike<number>): Buffer;
   };
   alloc(size: number): Buffer;

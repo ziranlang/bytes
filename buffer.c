@@ -6,6 +6,9 @@
    the typed array methods stay direct. Text conversions run in portable ZX. */
 enum { UTF8, LATIN1, HEX, BASE64, ASCII };
 
+static zx_value prototype, bytes_class, storage_class;
+static int ready;
+
 static int missing(zx_value value) {
   return zxv_equal(value, zxv_undefined()) || zxv_equal(value, zxv_null());
 }
@@ -199,14 +202,87 @@ static zx_value read_uint32_be(zx_value bytes, zx_value arguments) {
                     byte_at(bytes, at + 2) * 256 + byte_at(bytes, at + 3));
 }
 
+/* The methods of the shared prototype get the buffer and then its arguments. */
+static zx_value argument(zx_value arguments, int index) {
+  return zxv_get(arguments, zxv_number(index));
+}
+
+/* Text or an object in place of a number is an error. */
+static double number(zx_value value) {
+  if (missing(value)) {
+    return 0;
+  }
+  if (zxv_equal(zxv_typeof(value), text("boolean"))) {
+    return zxv_truth(value);
+  }
+  return zxv_as_number(value);
+}
+
+/* Shares the memory, as Node's does. */
+static zx_value slice(zx_value context, zx_value arguments) {
+  (void)context;
+  zx_value start = argument(arguments, 1), end = argument(arguments, 2);
+  return zxv_method2(argument(arguments, 0), "subarray", start, end);
+}
+
+static zx_value map(zx_value context, zx_value arguments) {
+  (void)context;
+  zx_value bytes = argument(arguments, 0), receiver = argument(arguments, 2);
+  double length = zxv_length(bytes);
+  zx_value out = zxv_new_bytes(zxv_number(length));
+  for (double at = 0; at < length; at++) {
+    zx_value parts = zxv_list(zxv_get(bytes, zxv_number(at)), zxv_number(at), bytes);
+    zx_value made = zxv_call_receiver(argument(arguments, 1), receiver, parts);
+    zxv_set(out, zxv_number(at), zxv_number(number(made)));
+  }
+  return wrap(out);
+}
+
+static zx_value filter(zx_value context, zx_value arguments) {
+  (void)context;
+  zx_value bytes = argument(arguments, 0), receiver = argument(arguments, 2);
+  double length = zxv_length(bytes), count = 0;
+  zx_value kept = zxv_array();
+  for (double at = 0; at < length; at++) {
+    zx_value item = zxv_get(bytes, zxv_number(at));
+    zx_value parts = zxv_list(item, zxv_number(at), bytes);
+    if (zxv_truth(zxv_call_receiver(argument(arguments, 1), receiver, parts))) {
+      zxv_set(kept, zxv_number(count++), item);
+    }
+  }
+  return wrap(zxv_new_bytes(kept));
+}
+
+#define METHOD(function, name, length)                                                 \
+  zxv_set(                                                                             \
+      prototype, text(name),                                                           \
+      zxv_bind_receiver(function, zxv_undefined(), text(name), zxv_number(length)))
+
+/* What every buffer inherits, before the methods of Uint8Array. */
+static void make_prototype(void) {
+  if (ready) {
+    return;
+  }
+  ready = 1;
+  zx_value sample = zxv_new_bytes(zxv_number(0));
+  bytes_class = zxv_get(sample, text("constructor"));
+  storage_class = zxv_get(zxv_get(sample, text("buffer")), text("constructor"));
+  prototype = zxv_object();
+  METHOD(slice, "slice", 2);
+  METHOD(map, "map", 1);
+  METHOD(filter, "filter", 1);
+  zxv_set_prototype(prototype, zxv_get_prototype(sample));
+}
+
 static zx_value wrap(zx_value bytes) {
+  make_prototype();
   /* Keep an ordinary view of the same range for operations such as subarray
-     that the Buffer itself overrides. Preserve Uint8Array's inherited members. */
+     that the Buffer itself overrides. */
   zx_value view = zxv_method1(bytes, "subarray", zxv_number(0));
   zx_value methods = zxv_record(
       "_isBuffer", zxv_boolean(1), "toString", zxv_bind(to_string, view), "subarray",
       zxv_bind(subarray, view), "readUInt32BE", zxv_bind(read_uint32_be, view));
-  zxv_set_prototype(methods, zxv_get_prototype(bytes));
+  zxv_set_prototype(methods, prototype);
   zxv_set_prototype(bytes, methods);
   return bytes;
 }
@@ -233,13 +309,39 @@ static zx_value string_bytes(zx_value string, int kind) {
                           : unit_bytes(string, 255);
 }
 
-/* Text converts by encoding. Arrays and views are copied. */
-static zx_value buffer_from(zx_value value, zx_value encoding_name) {
+/* The memory of an ArrayBuffer itself, from a position on. */
+static zx_value shared_bytes(zx_value storage, zx_value first, zx_value length) {
+  double size = zxv_as_number(zxv_get(storage, text("byteLength")));
+  double start = 0;
+  if (zxv_is_string(first)) {
+    encoding(first); /* Has no use here, but must be one. */
+  } else {
+    start = number(first);
+  }
+  start = start != start ? 0 : trunc(start);
+  double count = zxv_equal(length, zxv_undefined()) ? size - start
+                                                    : fmax(trunc(number(length)), 0);
+  if (start < 0 || start > size) {
+    zxv_throw(zxv_range_error(text("\"offset\" is outside of buffer bounds")));
+  }
+  if (count > size - start) {
+    zxv_throw(zxv_range_error(text("\"length\" is outside of buffer bounds")));
+  }
+  zx_value parts = zxv_list(storage, zxv_number(start), zxv_number(count));
+  return zxv_construct(bytes_class, parts, bytes_class);
+}
+
+/* Text converts by encoding. An ArrayBuffer is shared; arrays and views are copied. */
+static zx_value buffer_from(zx_value value, zx_value encoding_name, zx_value length) {
   if (zxv_is_string(value)) {
     return wrap(string_bytes(value, encoding(encoding_name)));
   }
   if (!is_object(value)) {
     fail("The first argument must be a string, an array or a typed array");
+  }
+  make_prototype();
+  if (zxv_equal(zxv_get(value, text("constructor")), storage_class)) {
+    return wrap(shared_bytes(value, encoding_name, length));
   }
   return wrap(zxv_new_bytes(value));
 }
@@ -316,7 +418,7 @@ zx_value zx_buffer_wrap(zx_value bytes) {
 }
 
 zx_value zx_buffer_from(zx_value value, zx_value encoding_name) {
-  return buffer_from(value, encoding_name);
+  return buffer_from(value, encoding_name, zxv_undefined());
 }
 
 zx_value zx_buffer_concat(zx_value list) {

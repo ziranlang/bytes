@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `slice` of a `Buffer` shares its memory, `map` and `filter` give a `Buffer`, and `Buffer.from(arrayBuffer, offset, length)` takes the part asked for, as in Node.
 - Encode and decode with the shared rules of `ziran/text`.
 - Restore the TypeScript types of `bytes/encoding`.
 - UTF-8 encoding keeps the bytes of a byte string. `latin1` refuses a byte string that is not text.
