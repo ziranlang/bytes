@@ -8,15 +8,15 @@ export interface Buffer extends Uint8Array {
   toString(encoding?: BufferEncoding, start?: number, end?: number): string;
   subarray(start?: number, end?: number): Buffer;
   /** Shares the memory, as in Node. */
-  slice(start?: number, end?: number): Buffer;
+  slice(start?: number, end?: number): Buffer & Uint8Array<ArrayBuffer>;
   map(
-    make: (value: number, index: number, bytes: Uint8Array) => number,
+    make: (value: number, index: number, bytes: this) => number,
     receiver?: unknown
-  ): Buffer;
+  ): Buffer & Uint8Array<ArrayBuffer>;
   filter(
-    keep: (value: number, index: number, bytes: Uint8Array) => unknown,
+    keep: (value: number, index: number, bytes: this) => unknown,
     receiver?: unknown
-  ): Buffer;
+  ): Buffer & Uint8Array<ArrayBuffer>;
   readUInt32BE(offset?: number): number;
 }
 
