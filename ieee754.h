@@ -15,7 +15,7 @@ static inline void ziran_pack_float(uint8_t *buf, double x, int width) {
              : width == 4 ? 127
                           : 15,
       maximum = bias * 2 + 1, exp = 0;
-  double frac = 0, unit = ldexp(1.0, mantissa);
+  double frac = 0, unit = (double)(UINT64_C(1) << mantissa);
   if (!isfinite(x)) {
     exp = maximum;
     if (isnan(x)) {
@@ -39,11 +39,12 @@ static inline void ziran_pack_float(uint8_t *buf, double x, int width) {
       frac = 0;
     }
   }
+  uint64_t bits = (uint64_t)frac;
   for (int i = 0; i < width - 2; i++) {
-    buf[i] = (uint8_t)fmod(frac, 256.0);
-    frac = floor(frac / 256.0);
+    buf[i] = (uint8_t)bits;
+    bits >>= 8;
   }
-  unsigned high = (unsigned)frac | ((unsigned)exp << (mantissa - 8 * (width - 2)));
+  unsigned high = (unsigned)bits | ((unsigned)exp << (mantissa - 8 * (width - 2)));
   buf[width - 2] = (uint8_t)(high & 255u);
   buf[width - 1] = (uint8_t)((high >> 8) | (signbit(x) ? 128u : 0u));
 }
@@ -62,9 +63,10 @@ static inline double ziran_unpack_float(const uint8_t *buf, int width) {
   for (int i = width - 3; i >= 0; i--) {
     frac = frac * 256 + buf[i];
   }
-  double v = exp == bias * 2 + 1 ? (frac ? NAN : INFINITY)
-                                 : ldexp(frac + (exp ? ldexp(1.0, mantissa) : 0.0),
-                                         (exp ? exp : 1) - bias - mantissa);
+  double v = exp == bias * 2 + 1
+                 ? (frac ? NAN : INFINITY)
+                 : ldexp(frac + (exp ? (double)(UINT64_C(1) << mantissa) : 0.0),
+                         (exp ? exp : 1) - bias - mantissa);
   return buf[width - 1] & 128 ? -v : v;
 }
 

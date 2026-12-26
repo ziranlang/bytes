@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pack IEEE 754 values with integer byte extraction.
 - `slice` of a `Buffer` shares its memory, `map` and `filter` give a `Buffer`, and `Buffer.from(arrayBuffer, offset, length)` takes the part asked for, as in Node.
 - Encode and decode with the shared rules of `ziran/text`.
 - Restore the TypeScript types of `bytes/encoding`.
