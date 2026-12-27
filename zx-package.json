@@ -27,7 +27,7 @@
     }
   },
   "dependencies": {
-    "ziran/text": "c9e4dc846f76b61e54428ab8efa39a501cc40df9"
+    "ziran/text": "b4b2e445dbd698f55059700851d48fa3c4f512e2"
   },
   "hosts": {
     "include": ["ieee754.h", "percent.h", "unicode.h", "utf8.h", "encoding.h", "ziran_bytes.h", "binary.h"]
