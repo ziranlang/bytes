@@ -123,6 +123,8 @@ static unsigned input_byte(zx_value bytes, double i, zx_value pending) {
 
 /* Malformed input decodes like the WHATWG decoder: each maximal invalid
    prefix becomes one U+FFFD. */
+/* FATAL picks the error: 0 replaces a broken sequence with U+FFFD, 1 throws,
+   2 ignores it and keeps nothing. */
 static zx_value read_utf8(zx_value bytes, double start, double end, zx_value *pending,
                           int stream, int fatal) {
   Text out = {zxv_array(), text(""), 0};
@@ -158,13 +160,15 @@ static zx_value read_utf8(zx_value bytes, double start, double end, zx_value *pe
         }
         break;
       }
-      if (fatal) {
+      if (fatal == 1) {
         zx_value error =
             zxv_type_error(text("The encoded data was not valid for encoding utf-8"));
         zxv_set(error, text("code"), text("ERR_ENCODING_INVALID_ENCODED_DATA"));
         zxv_throw(error);
       }
-      append(&out, 0xfffd);
+      if (fatal != 2) {
+        append(&out, 0xfffd);
+      }
     } else {
       append_code(&out, code);
     }
