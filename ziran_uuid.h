@@ -50,11 +50,15 @@ static inline void zx_uuid_format(const uint8_t bytes[16], char out[36]) {
 }
 
 /* The caller supplies 16 fresh random bytes. Only the six fixed bits change. */
+static inline void zx_uuid_set_v4(uint8_t bytes[16]) {
+  bytes[6] = (uint8_t)((bytes[6] & 15) | 64);
+  bytes[8] = (uint8_t)((bytes[8] & 63) | 128);
+}
+
 static inline void zx_uuid_v4(const uint8_t random[16], char out[36]) {
   uint8_t bytes[16];
   memcpy(bytes, random, sizeof bytes);
-  bytes[6] = (uint8_t)((bytes[6] & 15) | 64);
-  bytes[8] = (uint8_t)((bytes[8] & 63) | 128);
+  zx_uuid_set_v4(bytes);
   zx_uuid_format(bytes, out);
 }
 

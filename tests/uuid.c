@@ -28,7 +28,7 @@ int main(void) {
     zx_uuid_v4(saved, out);
     assert(zx_uuid_parse((const uint8_t *)out, sizeof out, id));
     assert(id[6] == ((i & 15) | 64) && id[8] == ((i & 63) | 128));
-    id[6] = id[8] = (uint8_t)i;
+    zx_uuid_set_v4(saved);
     assert(!memcmp(saved, id, 16));
   }
   puts("UUID vectors passed");
