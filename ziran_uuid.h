@@ -1,0 +1,61 @@
+#ifndef ZIRAN_BYTES_UUID_H
+#define ZIRAN_BYTES_UUID_H
+
+#include "ziran_bytes.h"
+#include <string.h>
+
+static inline int zx_uuid_separator(unsigned byte) {
+  return byte == 4 || byte == 6 || byte == 8 || byte == 10;
+}
+
+/* Accept compact hex, 8-4-4-4-12, {8-4-4-4-12} or urn:uuid:8-4-4-4-12.
+ * Parsing preserves every bit, including nil and non-RFC variants. */
+static inline int zx_uuid_parse(const uint8_t *text, size_t size, uint8_t out[16]) {
+  if (size == 38 && text[0] == '{' && text[37] == '}') {
+    ++text;
+    size = 36;
+  } else if (size == 45 && !memcmp(text, "urn:uuid:", 9)) {
+    text += 9;
+    size = 36;
+  }
+  if (size != 32 && size != 36) {
+    return 0;
+  }
+  uint8_t bytes[16];
+  for (unsigned i = 0; i < 16; ++i) {
+    if (size == 36 && zx_uuid_separator(i) && *text++ != '-') {
+      return 0;
+    }
+    int hi = zx_hex_digit(text[0]);
+    int lo = zx_hex_digit(text[1]);
+    if (hi < 0 || lo < 0) {
+      return 0;
+    }
+    bytes[i] = (uint8_t)(hi * 16 + lo);
+    text += 2;
+  }
+  memcpy(out, bytes, sizeof bytes);
+  return 1;
+}
+
+/* Lowercase ASCII, no terminator. The input is in network byte order. */
+static inline void zx_uuid_format(const uint8_t bytes[16], char out[36]) {
+  for (unsigned i = 0; i < 16; ++i) {
+    if (zx_uuid_separator(i)) {
+      *out++ = '-';
+    }
+    zx_hex_encode_byte(bytes[i], out);
+    out += 2;
+  }
+}
+
+/* The caller supplies 16 fresh random bytes. Only the six fixed bits change. */
+static inline void zx_uuid_v4(const uint8_t random[16], char out[36]) {
+  uint8_t bytes[16];
+  memcpy(bytes, random, sizeof bytes);
+  bytes[6] = (uint8_t)((bytes[6] & 15) | 64);
+  bytes[8] = (uint8_t)((bytes[8] & 63) | 128);
+  zx_uuid_format(bytes, out);
+}
+
+#endif

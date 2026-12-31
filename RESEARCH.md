@@ -51,3 +51,12 @@ streaming/replacement modes. Those modes are not part of the wide decoder.
 ## Canonical Base64
 
 The BSD-3-Clause `ziran_bytes.h` group encoder and digit lookup already implement the URL alphabet. `binary.h` accepts whitespace and optional padding, which would change strict wire formats. `base64.h` shares the group and digit operations, validates the final group separately and never allocates. The Rust base64 0.22.1 crate (MIT or Apache-2.0) is the independent reference for bounded decoding, invalid symbols, length, padding and unused bits. No third-party source was imported.
+
+## UUID text
+
+`ziran_uuid.h` reuses the BSD-3-Clause byte module's hexadecimal reader and writer.
+The reference is Rust uuid 1.20.0 (MIT or Apache-2.0), including its lowercase
+URN prefix and unrestricted version bits during parsing. The system libuuid
+UUID parser only covers the hyphenated form and introduces a host dependency.
+The portable core consumes an explicit byte count and leaves entropy acquisition
+to callers. No external code was imported. `tests/uuid.c` runs natively and on ZX.

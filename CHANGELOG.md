@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Parse compact, hyphenated, braced and URN UUIDs and format canonical version 4 identifiers.
+
 - Encode canonical Base64 and reject malformed or oversized input in both standard and URL-safe decoding.
 
 - Pack IEEE 754 values with integer byte extraction.
