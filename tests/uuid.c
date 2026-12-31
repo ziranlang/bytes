@@ -55,6 +55,12 @@ int main(void) {
     }
   }
   for (unsigned i = 0; i < 256; ++i) {
+    uint8_t digest[20];
+    memset(digest, i, sizeof digest);
+    zx_uuid_v5_from_sha1(digest, id);
+    for (unsigned j = 0; j < 16; ++j) {
+      assert(id[j] == (j == 6 ? (i & 15) | 80 : j == 8 ? (i & 63) | 128 : i));
+    }
     memset(saved, i, 16);
     zx_uuid_v4(saved, out);
     assert(zx_uuid_parse((const uint8_t *)out, sizeof out, id));

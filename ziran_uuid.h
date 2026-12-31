@@ -88,6 +88,14 @@ static inline void zx_uuid_v4(const uint8_t random[16], char out[36]) {
   zx_uuid_format(bytes, out);
 }
 
+/* RFC 9562 section 5.5. The digest covers the network-order namespace
+ * followed by the exact name bytes. Keep hashing in the crypto provider. */
+static inline void zx_uuid_v5_from_sha1(const uint8_t digest[20], uint8_t out[16]) {
+  memcpy(out, digest, 16);
+  out[6] = (uint8_t)((out[6] & 15) | 80);
+  out[8] = (uint8_t)((out[8] & 63) | 128);
+}
+
 /* RFC 9562 section 6.2, dedicated counter. Callers serialize access to a
  * zero-initialized pair (last millisecond plus one, counter) and supply ten
  * fresh random bytes per call. No state or output changes on exhaustion. */

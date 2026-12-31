@@ -70,3 +70,8 @@ The v7 generator uses RFC 9562 section 6.2 method 1 with the default uuid
 32-bit random suffix. The caller supplies time, entropy and synchronization.
 The generator preserves ordering on clock rollback and rejects times beyond
 the 48-bit field instead of silently truncating them.
+
+For UUIDv5, Rust uuid 1.20.0 and RFC 9562 section 5.5 use the first 16
+bytes of SHA-1 over the namespace and name. Ziran Crypto already hashes
+scatter/gather input. Bytes only applies the version and variant fields,
+keeping arbitrary binary names and nested namespaces allocation-free.
