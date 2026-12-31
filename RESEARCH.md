@@ -47,3 +47,7 @@ JavaScript runtime. All assertions pass; SHA-256:
 Formatting and generated-binding checks also pass. These are focused local
 observations, not exhaustive Unicode conformance, a CI result or evidence for
 streaming/replacement modes. Those modes are not part of the wide decoder.
+
+## Canonical Base64
+
+The BSD-3-Clause `ziran_bytes.h` group encoder and digit lookup already implement the URL alphabet. `binary.h` accepts whitespace and optional padding, which would change strict wire formats. `base64.h` shares the group and digit operations, validates the final group separately and never allocates. The Rust base64 0.22.1 crate (MIT or Apache-2.0) is the independent reference for bounded decoding, invalid symbols, length, padding and unused bits. No third-party source was imported.

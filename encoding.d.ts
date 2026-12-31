@@ -34,3 +34,14 @@ export declare const TextDecoder: {
   new (arg0?: string, arg1?: { fatal?: boolean; ignoreBOM?: boolean }): TextDecoder;
 };
 export declare const TextEncoder: { new (): TextEncoder };
+
+export declare function decodeBase64(
+  arg0: string,
+  arg1: boolean,
+  arg2: number
+): number[] | null;
+
+export declare function encodeBase64(
+  arg0: number[] | Uint8Array,
+  arg1: boolean
+): string | null;

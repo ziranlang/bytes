@@ -61,3 +61,7 @@ outside this subset.
 The C implementation compiles directly into the importing application's ZX
 image for both native and browser runners. `ziran_bytes.h` provides the
 header-only C codec helpers used by other modules.
+
+## Canonical Base64
+
+`encoding.encodeBase64(bytes, url)` accepts byte arrays. `encoding.decodeBase64(text, url, maximum)` returns an array of bytes up to the supplied output limit. Both return null on invalid input. Use `false` for the standard alphabet with required padding and `true` for the URL-safe alphabet without padding. Both reject whitespace and nonzero unused bits. `base64.h` provides the same operations on caller-owned spans with byte offsets for malformed symbols.

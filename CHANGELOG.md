@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Encode canonical Base64 and reject malformed or oversized input in both standard and URL-safe decoding.
+
 - Pack IEEE 754 values with integer byte extraction.
 - `slice` of a `Buffer` shares its memory, `map` and `filter` give a `Buffer`, and `Buffer.from(arrayBuffer, offset, length)` takes the part asked for, as in Node.
 - Encode and decode with the shared rules of `ziran/text`.
