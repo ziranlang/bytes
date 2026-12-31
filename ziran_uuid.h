@@ -49,6 +49,32 @@ static inline void zx_uuid_format(const uint8_t bytes[16], char out[36]) {
   }
 }
 
+/* RFC 9562 timestamp in signed 100 ns intervals since the Unix epoch.
+ * Leave the output untouched for versions without a timestamp. */
+static inline int zx_uuid_unix_ticks(const uint8_t bytes[16], int64_t *out) {
+  unsigned version = bytes[6] >> 4;
+  uint64_t prefix = 0;
+  for (unsigned i = 0; i < 6; ++i) {
+    prefix = (prefix << 8) | bytes[i];
+  }
+  if (version == 7) {
+    *out = (int64_t)prefix * 10000;
+    return 1;
+  }
+  uint64_t fragment = ((bytes[6] & 15) << 8) | bytes[7];
+  uint64_t ticks;
+  if (version == 1) {
+    ticks = (fragment << 48) | ((prefix & 65535) << 32) | (prefix >> 16);
+  } else if (version == 6) {
+    ticks = (prefix << 12) | fragment;
+  } else {
+    return 0;
+  }
+  /* Gregorian UUID timestamps start on 1582-10-15. */
+  *out = (int64_t)ticks - 122192928000000000LL;
+  return 1;
+}
+
 /* The caller supplies 16 fresh random bytes. Only the six fixed bits change. */
 static inline void zx_uuid_set_v4(uint8_t bytes[16]) {
   bytes[6] = (uint8_t)((bytes[6] & 15) | 64);

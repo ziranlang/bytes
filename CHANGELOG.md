@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Parse compact, hyphenated, braced and URN UUIDs and format canonical version 4 identifiers.
+- Parse compact, hyphenated, braced and URN UUIDs and format version 4 IDs. Read timestamps from versions 1, 6 and 7.
 
 - Encode canonical Base64 and reject malformed or oversized input in both standard and URL-safe decoding.
 

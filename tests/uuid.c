@@ -31,6 +31,19 @@ int main(void) {
     zx_uuid_set_v4(saved);
     assert(!memcmp(saved, id, 16));
   }
+  const char *times[] = {"13814001-1dd2-11b2-8000-000000000000",
+                         "1b21dd21-3814-6001-8000-000000000000",
+                         "00000000-0001-7fff-8000-000000000000",
+                         "13813fff-1dd2-11b2-8000-000000000000",
+                         "ffffffff-ffff-7fff-8000-000000000000"};
+  const int64_t expected[] = {1, 1, 10000, -1, 2814749767106550000LL};
+  int64_t ticks = 0;
+  assert(!zx_uuid_unix_ticks(id, &ticks) && ticks == 0);
+  for (unsigned i = 0; i < 5; ++i) {
+    assert(zx_uuid_parse((const uint8_t *)times[i], 36, id));
+    assert(zx_uuid_unix_ticks(id, &ticks));
+    assert(ticks == expected[i]);
+  }
   puts("UUID vectors passed");
   return 0;
 }

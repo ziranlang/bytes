@@ -60,3 +60,7 @@ URN prefix and unrestricted version bits during parsing. The system libuuid
 UUID parser only covers the hyphenated form and introduces a host dependency.
 The portable core consumes an explicit byte count and leaves entropy acquisition
 to callers. No external code was imported. `tests/uuid.c` runs natively and on ZX.
+
+RFC 9562 sections 5.1, 5.6 and 5.7 define the three timestamp layouts. The
+byte reader uses signed Unix ticks so pre-1970 values remain representable.
+Consumers own date formatting and any unsigned legacy conversion.
