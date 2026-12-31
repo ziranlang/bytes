@@ -88,4 +88,46 @@ static inline void zx_uuid_v4(const uint8_t random[16], char out[36]) {
   zx_uuid_format(bytes, out);
 }
 
+/* RFC 9562 section 6.2, dedicated counter. Callers serialize access to a
+ * zero-initialized pair (last millisecond plus one, counter) and supply ten
+ * fresh random bytes per call. No state or output changes on exhaustion. */
+static inline int zx_uuid_v7(uint64_t state[2], uint64_t millis, const uint8_t random[10],
+                             uint8_t out[16]) {
+  const uint64_t limit = 1ULL << 48;
+  if (millis >= limit) {
+    return 0;
+  }
+  uint64_t counter;
+  if (millis < state[0] && state[1] < (1ULL << 42) - 1) {
+    millis = state[0] - 1;
+    counter = state[1] + 1;
+  } else {
+    if (millis < state[0]) {
+      millis = state[0];
+      if (millis >= limit) {
+        return 0;
+      }
+    }
+    /* Keep the high counter bit clear on reseed to allow a long burst. */
+    counter = random[0] & 1;
+    for (unsigned i = 1; i < 6; ++i) {
+      counter = (counter << 8) | random[i];
+    }
+  }
+  state[0] = millis + 1;
+  state[1] = counter;
+  for (unsigned i = 0; i < 6; ++i) {
+    out[i] = (uint8_t)(millis >> (40 - 8 * i));
+  }
+  /* Split the counter around the variant, leaving 32 independent random bits. */
+  out[6] = (uint8_t)(0x70 | (counter >> 38));
+  out[7] = (uint8_t)(counter >> 30);
+  out[8] = (uint8_t)(0x80 | ((counter >> 24) & 63));
+  out[9] = (uint8_t)(counter >> 16);
+  out[10] = (uint8_t)(counter >> 8);
+  out[11] = (uint8_t)counter;
+  memcpy(out + 12, random + 6, 4);
+  return 1;
+}
+
 #endif

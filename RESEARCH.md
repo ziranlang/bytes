@@ -64,3 +64,9 @@ to callers. No external code was imported. `tests/uuid.c` runs natively and on Z
 RFC 9562 sections 5.1, 5.6 and 5.7 define the three timestamp layouts. The
 byte reader uses signed Unix ticks so pre-1970 values remain representable.
 Consumers own date formatting and any unsigned legacy conversion.
+
+The v7 generator uses RFC 9562 section 6.2 method 1 with the default uuid
+1.20.0 counter layout. Its 41-bit seed leaves a carry bit and a separate
+32-bit random suffix. The caller supplies time, entropy and synchronization.
+The generator preserves ordering on clock rollback and rejects times beyond
+the 48-bit field instead of silently truncating them.

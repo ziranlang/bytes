@@ -2,7 +2,38 @@
 #include <assert.h>
 #include <stdio.h>
 
+static void ordered_ids(void) {
+  uint64_t state[2] = {0, 0};
+  uint8_t entropy[10] = {0};
+  uint8_t id[16], previous[16];
+  char text[36];
+  assert(zx_uuid_v7(state, 0, entropy, previous));
+  zx_uuid_format(previous, text);
+  assert(!memcmp(text, "00000000-0000-7000-8000-000000000000", 36));
+  memset(entropy, 255, sizeof entropy);
+  assert(zx_uuid_v7(state, 0x0123456789abULL, entropy, previous));
+  zx_uuid_format(previous, text);
+  assert(!memcmp(text, "01234567-89ab-77ff-bfff-ffffffffffff", 36));
+  memset(entropy, 0, sizeof entropy);
+  assert(zx_uuid_v7(state, 1, entropy, id));
+  zx_uuid_format(id, text);
+  assert(!memcmp(text, "01234567-89ab-7800-8000-000000000000", 36));
+  assert(memcmp(previous, id, 16) < 0);
+  state[1] = (1ULL << 42) - 1;
+  assert(zx_uuid_v7(state, 1, entropy, id));
+  zx_uuid_format(id, text);
+  assert(!memcmp(text, "01234567-89ac-7000-8000-000000000000", 36));
+  assert(zx_uuid_v7(state, (1ULL << 48) - 1, entropy, previous));
+  state[1] = (1ULL << 42) - 1;
+  memcpy(id, previous, 16);
+  assert(!zx_uuid_v7(state, 1, entropy, id));
+  assert(!zx_uuid_v7(state, 1ULL << 48, entropy, id));
+  assert(state[0] == (1ULL << 48) && state[1] == (1ULL << 42) - 1);
+  assert(!memcmp(previous, id, 16));
+}
+
 int main(void) {
+  ordered_ids();
   const char *forms[] = {"00112233445566778899aAbBcCdDeEfF",
                          "00112233-4455-6677-8899-aabbccddeeff",
                          "{00112233-4455-6677-8899-AABBCCDDEEFF}",
