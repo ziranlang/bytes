@@ -75,3 +75,12 @@ For UUIDv5, Rust uuid 1.20.0 and RFC 9562 section 5.5 use the first 16
 bytes of SHA-1 over the namespace and name. Ziran Crypto already hashes
 scatter/gather input. Bytes only applies the version and variant fields,
 keeping arbitrary binary names and nested namespaces allocation-free.
+
+## File URI paths
+
+Bytes `a923f0d` (BSD-3-Clause) provides a full percent decoder in `percent.h`.
+Decoding first would allocate and turn `%2F` into a segment separator. The
+POSIX `basename` interface in glibc 2.41 (LGPL-2.1-or-later) takes a writable,
+NUL-terminated string and cannot return offsets into arbitrary byte spans.
+Use independent C99 scans over the original bytes. Only drive detection and
+NUL detection need to recognize escapes.

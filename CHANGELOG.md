@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Scan file URI paths for drive letters, basenames, parent segments and literal or encoded NUL bytes.
+
 - Parse compact, hyphenated, braced and URN UUIDs and generate random v4, name-based v5 and ordered v7 IDs. Read timestamps from versions 1, 6 and 7.
 
 - Encode canonical Base64 and reject malformed or oversized input in both standard and URL-safe decoding.
